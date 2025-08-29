@@ -30,6 +30,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
+
 
 interface Post {
   id: number;
@@ -41,7 +43,7 @@ interface Post {
 export default function ManagePostsPage() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const supabase = createClient();
   const router = useRouter();
 
@@ -52,6 +54,7 @@ export default function ManagePostsPage() {
       } = await supabase.auth.getSession();
       if (!session) {
         router.push("/login");
+        setLoading(false);
         return;
       }
       setUser(session.user);
@@ -72,7 +75,7 @@ export default function ManagePostsPage() {
     checkUserAndFetchPosts();
   }, [supabase, router]);
 
-  if (loading || !user) {
+  if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         Loading...
@@ -80,6 +83,9 @@ export default function ManagePostsPage() {
     );
   }
 
+  if (!user) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-muted/40">
@@ -172,5 +178,3 @@ export default function ManagePostsPage() {
     </div>
   );
 }
-
-    

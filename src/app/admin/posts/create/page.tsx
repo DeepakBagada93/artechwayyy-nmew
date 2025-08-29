@@ -8,9 +8,11 @@ import { Rocket } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
 
 export default function CreatePostPage() {
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
   const supabase = createClient();
   const router = useRouter();
 
@@ -19,22 +21,28 @@ export default function CreatePostPage() {
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) {
-        router.push("/login");
-      } else {
+      if (session) {
         setUser(session.user);
+      } else {
+        router.push("/login");
       }
+      setLoading(false);
     };
     checkUser();
   }, [supabase, router]);
 
-  if (!user) {
+  if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         Loading...
       </div>
     );
   }
+
+  if (!user) {
+    return null; // or a redirect component
+  }
+
   return (
     <div className="min-h-screen bg-muted/40">
       <header className="bg-background border-b sticky top-0 z-10">
@@ -59,5 +67,3 @@ export default function CreatePostPage() {
     </div>
   );
 }
-
-    
