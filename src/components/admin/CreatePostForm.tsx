@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, type SubmitHandler } from "react-hook-form";
+import { useForm, type SubmitHandler, Controller } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -22,7 +22,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { FilePlus, UploadCloud } from "lucide-react";
+import { FilePlus, Sparkles, UploadCloud } from "lucide-react";
+import { generateBlogPost } from "@/ai/flows/generate-blog-post";
 
 type FormValues = {
   title: string;
@@ -34,14 +35,61 @@ type FormValues = {
 
 export function CreatePostForm() {
   const [isLoading, setIsLoading] = useState(false);
+  const [isAiGenerating, setIsAiGenerating] = useState(false);
   const { toast } = useToast();
 
   const {
     register,
     handleSubmit,
-    formState: { errors },
     control,
-  } = useForm<FormValues>();
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm<FormValues>({
+    defaultValues: {
+      title: "",
+      content: "",
+      tags: "",
+      category: "",
+    }
+  });
+
+  const titleValue = watch("title");
+
+  const handleGenerateWithAi = async () => {
+    if (!titleValue) {
+      toast({
+        title: "Title is required",
+        description: "Please enter a title to generate content with AI.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsAiGenerating(true);
+    try {
+      const result = await generateBlogPost({ title: titleValue });
+      if (result) {
+        setValue("content", result.content);
+        setValue("tags", result.tags);
+        toast({
+          title: "AI Content Generated!",
+          description: "The blog content and tags have been filled in for you.",
+        });
+      }
+    } catch (error) {
+      console.error("AI Generation Error:", error);
+      toast({
+        title: "AI Generation Failed",
+        description:
+          "There was an error generating content. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsAiGenerating(false);
+    }
+  };
+
 
   const onSubmit: SubmitHandler<FormValues> = async (data) => {
     setIsLoading(true);
@@ -70,19 +118,30 @@ export function CreatePostForm() {
           </CardTitle>
         </div>
         <CardDescription>
-          Fill out the form below to create a new blog post.
+          Fill out the form below or use AI to generate a post.
         </CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-grow">
         <CardContent className="space-y-4 flex-grow">
           <div className="space-y-2">
             <Label htmlFor="title">Title</Label>
+            <div className="flex gap-2">
             <Input
               id="title"
               placeholder="Your Post Title"
               {...register("title", { required: "Title is required." })}
-              disabled={isLoading}
+              disabled={isLoading || isAiGenerating}
             />
+             <Button 
+                type="button" 
+                variant="outline" 
+                onClick={handleGenerateWithAi}
+                disabled={isAiGenerating || !titleValue}
+              >
+                <Sparkles className="mr-2 h-4 w-4" /> 
+                {isAiGenerating ? "Generating..." : "Generate with AI"}
+              </Button>
+            </div>
             {errors.title && (
               <p className="text-sm text-destructive">{errors.title.message}</p>
             )}
@@ -92,10 +151,10 @@ export function CreatePostForm() {
             <Label htmlFor="content">Content</Label>
             <Textarea
               id="content"
-              placeholder="Write your amazing blog post here..."
+              placeholder="Write your amazing blog post here, or generate it with AI."
               className="min-h-[300px]"
               {...register("content", { required: "Content is required." })}
-              disabled={isLoading}
+              disabled={isLoading || isAiGenerating}
             />
             {errors.content && (
               <p className="text-sm text-destructive">
@@ -111,30 +170,30 @@ export function CreatePostForm() {
                 id="tags"
                 placeholder="e.g., AI, Art, Tech"
                 {...register("tags")}
-                disabled={isLoading}
+                disabled={isLoading || isAiGenerating}
               />
                <p className="text-xs text-muted-foreground">Comma-separated tags.</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="category">Category</Label>
-               <Select
-                onValueChange={(value) => {
-                  // This would be handled by react-hook-form's Controller,
-                  // but for simplicity we're just setting it up visually.
-                }}
-                disabled={isLoading}
-              >
-                <SelectTrigger id="category">
-                  <SelectValue placeholder="Select a category" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ai-news">AI News</SelectItem>
-                  <SelectItem value="ai-design">AI Design</SelectItem>
-                  <SelectItem value="ai-for-business">AI for Business</SelectItem>
-                  <SelectItem value="ai-marketing">AI Marketing</SelectItem>
-                  <SelectItem value="future-of-ai">Future of AI</SelectItem>
-                </SelectContent>
-              </Select>
+              <Controller
+                  name="category"
+                  control={control}
+                  render={({ field }) => (
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isLoading || isAiGenerating}>
+                      <SelectTrigger id="category">
+                        <SelectValue placeholder="Select a category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ai-news">AI News</SelectItem>
+                        <SelectItem value="ai-design">AI Design</SelectItem>
+                        <SelectItem value="ai-for-business">AI for Business</SelectItem>
+                        <SelectItem value="ai-marketing">AI Marketing</SelectItem>
+                        <SelectItem value="future-of-ai">Future of AI</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
             </div>
           </div>
            <div className="space-y-2">
@@ -146,13 +205,13 @@ export function CreatePostForm() {
                         <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
                         <p className="text-xs text-muted-foreground">SVG, PNG, JPG or GIF (MAX. 800x400px)</p>
                     </div>
-                    <Input id="featured-image" type="file" className="hidden" {...register("featuredImage")} disabled={isLoading} />
+                    <Input id="featured-image" type="file" className="hidden" {...register("featuredImage")} disabled={isLoading || isAiGenerating} />
                 </label>
             </div> 
            </div>
         </CardContent>
         <CardFooter>
-          <Button type="submit" disabled={isLoading} size="lg">
+          <Button type="submit" disabled={isLoading || isAiGenerating} size="lg">
             {isLoading ? "Publishing..." : "Publish Post"}
           </Button>
         </CardFooter>
