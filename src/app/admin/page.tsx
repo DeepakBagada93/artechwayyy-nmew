@@ -1,5 +1,5 @@
-import { HeadlineGenerator } from "@/components/admin/HeadlineGenerator";
 import { ContentCurator } from "@/components/admin/ContentCurator";
+import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Rocket } from "lucide-react";
@@ -20,16 +20,12 @@ export default function AdminPage() {
           </Button>
         </div>
       </header>
-      <main className="container py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2">
-            <ContentCurator />
-          </div>
-          <div>
-            <HeadlineGenerator />
-          </div>
-        </div>
-      </main>
+      <div className="flex">
+        <AdminSidebar />
+        <main className="flex-1 p-8">
+          <ContentCurator />
+        </main>
+      </div>
     </div>
   );
 }
