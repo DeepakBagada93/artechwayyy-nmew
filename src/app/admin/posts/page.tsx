@@ -1,4 +1,6 @@
+"use client";
 
+import { useEffect, useState } from "react";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,31 +28,59 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { createClient } from "@/lib/supabase/client";
+import { useRouter } from "next/navigation";
 
-const posts = [
-  {
-    title: "The Intersection of Generative AI and Modern Art",
-    status: "Published",
-    date: "2023-10-27",
-  },
-  {
-    title: "AI in Business: A Guide to Boosting Productivity",
-    status: "Published",
-    date: "2023-10-24",
-  },
-  {
-    title: "What's Next for AI? Predictions for the Coming Decade",
-    status: "Published",
-    date: "2023-10-21",
-  },
-  {
-    title: "The Ethics of AI-Generated Content",
-    status: "Draft",
-    date: "2023-10-19",
-  },
-];
+interface Post {
+  id: number;
+  title: string;
+  status: string;
+  created_at: string;
+}
 
 export default function ManagePostsPage() {
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<any>(null);
+  const supabase = createClient();
+  const router = useRouter();
+
+  useEffect(() => {
+    const checkUserAndFetchPosts = async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session) {
+        router.push("/login");
+        return;
+      }
+      setUser(session.user);
+
+      const { data, error } = await supabase
+        .from("posts")
+        .select("id, title, status, created_at")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("Error fetching posts:", error);
+      } else {
+        setPosts(data as Post[]);
+      }
+      setLoading(false);
+    };
+
+    checkUserAndFetchPosts();
+  }, [supabase, router]);
+
+  if (loading || !user) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        Loading...
+      </div>
+    );
+  }
+
+
   return (
     <div className="min-h-screen bg-muted/40">
       <header className="bg-background border-b sticky top-0 z-10">
@@ -93,7 +123,7 @@ export default function ManagePostsPage() {
                 </TableHeader>
                 <TableBody>
                   {posts.map((post) => (
-                    <TableRow key={post.title}>
+                    <TableRow key={post.id}>
                       <TableCell className="font-medium">{post.title}</TableCell>
                       <TableCell>
                         <Badge
@@ -108,10 +138,10 @@ export default function ManagePostsPage() {
                               : ""
                           }
                         >
-                          {post.status}
+                          {post.status || 'Draft'}
                         </Badge>
                       </TableCell>
-                      <TableCell>{post.date}</TableCell>
+                      <TableCell>{new Date(post.created_at).toLocaleDateString()}</TableCell>
                       <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -142,3 +172,5 @@ export default function ManagePostsPage() {
     </div>
   );
 }
+
+    

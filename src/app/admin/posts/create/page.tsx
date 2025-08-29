@@ -1,10 +1,40 @@
+"use client";
+
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { CreatePostForm } from "@/components/admin/CreatePostForm";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Rocket } from "lucide-react";
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { useRouter } from "next/navigation";
 
 export default function CreatePostPage() {
+  const [user, setUser] = useState<any>(null);
+  const supabase = createClient();
+  const router = useRouter();
+
+  useEffect(() => {
+    const checkUser = async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session) {
+        router.push("/login");
+      } else {
+        setUser(session.user);
+      }
+    };
+    checkUser();
+  }, [supabase, router]);
+
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        Loading...
+      </div>
+    );
+  }
   return (
     <div className="min-h-screen bg-muted/40">
       <header className="bg-background border-b sticky top-0 z-10">
@@ -29,3 +59,5 @@ export default function CreatePostPage() {
     </div>
   );
 }
+
+    

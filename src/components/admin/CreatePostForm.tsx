@@ -24,6 +24,8 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { FilePlus, Sparkles, UploadCloud } from "lucide-react";
 import { generateBlogPost } from "@/ai/flows/generate-blog-post";
+import { createClient } from "@/lib/supabase/client";
+import { useRouter } from "next/navigation";
 
 type FormValues = {
   title: string;
@@ -47,6 +49,8 @@ export function CreatePostForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [isAiGenerating, setIsAiGenerating] = useState(false);
   const { toast } = useToast();
+  const supabase = createClient();
+  const router = useRouter();
 
   const {
     register,
@@ -54,6 +58,7 @@ export function CreatePostForm() {
     control,
     watch,
     setValue,
+    reset,
     formState: { errors },
   } = useForm<FormValues>({
     defaultValues: {
@@ -108,19 +113,70 @@ export function CreatePostForm() {
 
   const onSubmit: SubmitHandler<FormValues> = async (data) => {
     setIsLoading(true);
-    // Here you would typically handle the form submission,
-    // like uploading the image and saving the post data.
-    console.log(data);
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      const imageFile = data.featuredImage[0];
+      if (!imageFile) {
+        throw new Error("Featured image is required.");
+      }
 
-    toast({
-      title: "Post Published!",
-      description: "Your new blog post has been successfully published.",
-    });
+      // 1. Upload image to Supabase Storage
+      const filePath = `public/${data.slug}-${imageFile.name}`;
+      const { error: uploadError } = await supabase.storage
+        .from("post_images")
+        .upload(filePath, imageFile);
 
-    setIsLoading(false);
+      if (uploadError) {
+        console.error("Image upload error:", uploadError);
+        throw new Error(`Image upload failed: ${uploadError.message}`);
+      }
+
+      // 2. Get public URL of the uploaded image
+      const { data: publicUrlData } = supabase.storage
+        .from("post_images")
+        .getPublicUrl(filePath);
+
+      if (!publicUrlData) {
+        throw new Error("Could not get public URL for the image.");
+      }
+      const imageUrl = publicUrlData.publicUrl;
+
+      // 3. Insert post data into the 'posts' table
+      const { error: insertError } = await supabase.from("posts").insert([
+        {
+          title: data.title,
+          slug: data.slug,
+          content: data.content,
+          tags: data.tags,
+          category: data.category,
+          image_url: imageUrl,
+          // You might want to add author_id if you have user management
+        },
+      ]);
+
+      if (insertError) {
+        console.error("Database insert error:", insertError);
+        throw new Error(`Failed to save post: ${insertError.message}`);
+      }
+
+      toast({
+        title: "Post Published!",
+        description: "Your new blog post has been successfully published.",
+      });
+
+      reset();
+      router.push("/admin/posts");
+
+    } catch (error: any) {
+      console.error("Form submission error:", error);
+      toast({
+        title: "Submission Failed",
+        description: error.message || "An unexpected error occurred. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -171,7 +227,8 @@ export function CreatePostForm() {
               id="slug"
               placeholder="your-post-slug"
               {...register("slug", { required: "Slug is required." })}
-              disabled={isLoading || isAiGenerating}
+              readOnly
+              className="bg-muted/50"
             />
             {errors.slug && (
               <p className="text-sm text-destructive">{errors.slug.message}</p>
@@ -213,6 +270,7 @@ export function CreatePostForm() {
               <Controller
                 name="category"
                 control={control}
+                rules={{ required: "Category is required." }}
                 render={({ field }) => (
                   <Select
                     onValueChange={field.onChange}
@@ -223,24 +281,27 @@ export function CreatePostForm() {
                       <SelectValue placeholder="Select a category" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="ai-news">AI News</SelectItem>
-                      <SelectItem value="ai-design">AI Design</SelectItem>
-                      <SelectItem value="ai-for-business">
+                      <SelectItem value="AI News">AI News</SelectItem>
+                      <SelectItem value="AI Design">AI Design</SelectItem>
+                      <SelectItem value="AI for Business">
                         AI for Business
                       </SelectItem>
-                      <SelectItem value="ai-marketing">AI Marketing</SelectItem>
-                      <SelectItem value="future-of-ai">Future of AI</SelectItem>
+                      <SelectItem value="AI Marketing">AI Marketing</SelectItem>
+                      <SelectItem value="Future of AI">Future of AI</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
               />
+               {errors.category && (
+              <p className="text-sm text-destructive">{errors.category.message}</p>
+            )}
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="featured-image">Featured Image</Label>
+            <Label htmlFor="featuredImage">Featured Image</Label>
             <div className="flex items-center justify-center w-full">
               <label
-                htmlFor="featured-image"
+                htmlFor="featuredImage"
                 className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-muted/50 hover:bg-muted/75"
               >
                 <div className="flex flex-col items-center justify-center pt-5 pb-6">
@@ -250,18 +311,22 @@ export function CreatePostForm() {
                     drag and drop
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    SVG, PNG, JPG or GIF (MAX. 800x400px)
+                    SVG, PNG, JPG or GIF
                   </p>
                 </div>
                 <Input
-                  id="featured-image"
+                  id="featuredImage"
                   type="file"
+                  accept="image/*"
                   className="hidden"
-                  {...register("featuredImage")}
+                  {...register("featuredImage", { required: "Featured image is required."})}
                   disabled={isLoading || isAiGenerating}
                 />
               </label>
             </div>
+             {errors.featuredImage && (
+              <p className="text-sm text-destructive">{errors.featuredImage.message}</p>
+            )}
           </div>
         </CardContent>
         <CardFooter>
@@ -277,3 +342,5 @@ export function CreatePostForm() {
     </Card>
   );
 }
+
+    
