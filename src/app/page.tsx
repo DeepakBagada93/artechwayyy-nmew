@@ -12,6 +12,7 @@ import {
   Megaphone,
   BrainCircuit,
 } from "lucide-react";
+import { posts } from "@/lib/posts";
 
 const categories = [
   { title: "AI News", icon: Cpu },
@@ -21,29 +22,7 @@ const categories = [
   { title: "Future of AI", icon: BrainCircuit },
 ];
 
-const featuredPosts = [
-  {
-    imageUrl: "https://picsum.photos/600/400",
-    imageHint: "abstract art",
-    title: "The Intersection of Generative AI and Modern Art",
-    summary:
-      "Exploring how new AI models are revolutionizing the art world, creating pieces that challenge our perception of creativity.",
-  },
-  {
-    imageUrl: "https://picsum.photos/601/400",
-    imageHint: "business meeting",
-    title: "AI in Business: A Guide to Boosting Productivity",
-    summary:
-      "Discover practical ways to integrate AI tools into your business operations for enhanced efficiency and decision-making.",
-  },
-  {
-    imageUrl: "https://picsum.photos/600/401",
-    imageHint: "futuristic technology",
-    title: "What's Next for AI? Predictions for the Coming Decade",
-    summary:
-      "A deep dive into the trends and breakthroughs that will shape the future of artificial intelligence and its impact on society.",
-  },
-];
+const featuredPosts = posts.slice(0, 3);
 
 export default function Home() {
   return (
@@ -76,7 +55,7 @@ export default function Home() {
             </h2>
             <div className="mt-12 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
               {featuredPosts.map((post) => (
-                <BlogPostCard key={post.title} {...post} />
+                <BlogPostCard key={post.slug} {...post} />
               ))}
             </div>
           </div>

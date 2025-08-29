@@ -15,6 +15,7 @@ interface BlogPostCardProps {
   title: string;
   summary: string;
   imageHint: string;
+  slug: string;
 }
 
 export function BlogPostCard({
@@ -22,6 +23,7 @@ export function BlogPostCard({
   title,
   summary,
   imageHint,
+  slug,
 }: BlogPostCardProps) {
   return (
     <Card className="overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 flex flex-col">
@@ -43,7 +45,7 @@ export function BlogPostCard({
       </CardContent>
       <CardFooter>
         <Button variant="link" asChild className="text-primary hover:text-accent p-0 font-bold">
-          <Link href="#">
+          <Link href={`/blog/${slug}`}>
             Read More <ArrowRight className="ml-2 h-4 w-4" />
           </Link>
         </Button>
