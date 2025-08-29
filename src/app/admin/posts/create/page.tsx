@@ -19,10 +19,10 @@ export default function CreatePostPage() {
   useEffect(() => {
     const checkUser = async () => {
       const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (session) {
-        setUser(session.user);
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (user) {
+        setUser(user);
       } else {
         router.push("/login");
       }
@@ -40,7 +40,7 @@ export default function CreatePostPage() {
   }
 
   if (!user) {
-    return null; // or a redirect component
+    return null; // A redirect is in progress
   }
 
   return (
