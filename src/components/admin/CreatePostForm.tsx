@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm, type SubmitHandler, Controller } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,10 +27,20 @@ import { generateBlogPost } from "@/ai/flows/generate-blog-post";
 
 type FormValues = {
   title: string;
+  slug: string;
   content: string;
   tags: string;
   category: string;
   featuredImage: FileList;
+};
+
+const generateSlug = (title: string) => {
+  return title
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-");
 };
 
 export function CreatePostForm() {
@@ -48,13 +58,19 @@ export function CreatePostForm() {
   } = useForm<FormValues>({
     defaultValues: {
       title: "",
+      slug: "",
       content: "",
       tags: "",
       category: "",
-    }
+    },
   });
 
   const titleValue = watch("title");
+
+  useEffect(() => {
+    const slug = generateSlug(titleValue);
+    setValue("slug", slug);
+  }, [titleValue, setValue]);
 
   const handleGenerateWithAi = async () => {
     if (!titleValue) {
@@ -90,7 +106,6 @@ export function CreatePostForm() {
     }
   };
 
-
   const onSubmit: SubmitHandler<FormValues> = async (data) => {
     setIsLoading(true);
     // Here you would typically handle the form submission,
@@ -121,7 +136,10 @@ export function CreatePostForm() {
           Fill out the form below or use AI to generate a post.
         </CardDescription>
       </CardHeader>
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-grow">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="flex flex-col flex-grow"
+      >
         <CardContent className="space-y-4 flex-grow">
           <div className="space-y-2">
             <Label htmlFor="title">Title</Label>
@@ -136,16 +154,30 @@ export function CreatePostForm() {
             )}
           </div>
           <div className="flex justify-end">
-             <Button 
-                type="button" 
-                variant="outline" 
-                onClick={handleGenerateWithAi}
-                disabled={isAiGenerating || !titleValue}
-              >
-                <Sparkles className="mr-2 h-4 w-4" /> 
-                {isAiGenerating ? "Generating..." : "Generate with AI"}
-              </Button>
-            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleGenerateWithAi}
+              disabled={isAiGenerating || !titleValue}
+            >
+              <Sparkles className="mr-2 h-4 w-4" />
+              {isAiGenerating ? "Generating..." : "Generate with AI"}
+            </Button>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="slug">Slug</Label>
+            <Input
+              id="slug"
+              placeholder="your-post-slug"
+              {...register("slug", { required: "Slug is required." })}
+              disabled={isLoading || isAiGenerating}
+            />
+            {errors.slug && (
+              <p className="text-sm text-destructive">{errors.slug.message}</p>
+            )}
+             <p className="text-xs text-muted-foreground">URL-friendly version of the title.</p>
+          </div>
 
           <div className="space-y-2">
             <Label htmlFor="content">Content</Label>
@@ -172,46 +204,72 @@ export function CreatePostForm() {
                 {...register("tags")}
                 disabled={isLoading || isAiGenerating}
               />
-               <p className="text-xs text-muted-foreground">Comma-separated tags.</p>
+              <p className="text-xs text-muted-foreground">
+                Comma-separated tags.
+              </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="category">Category</Label>
               <Controller
-                  name="category"
-                  control={control}
-                  render={({ field }) => (
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isLoading || isAiGenerating}>
-                      <SelectTrigger id="category">
-                        <SelectValue placeholder="Select a category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="ai-news">AI News</SelectItem>
-                        <SelectItem value="ai-design">AI Design</SelectItem>
-                        <SelectItem value="ai-for-business">AI for Business</SelectItem>
-                        <SelectItem value="ai-marketing">AI Marketing</SelectItem>
-                        <SelectItem value="future-of-ai">Future of AI</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
+                name="category"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                    disabled={isLoading || isAiGenerating}
+                  >
+                    <SelectTrigger id="category">
+                      <SelectValue placeholder="Select a category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ai-news">AI News</SelectItem>
+                      <SelectItem value="ai-design">AI Design</SelectItem>
+                      <SelectItem value="ai-for-business">
+                        AI for Business
+                      </SelectItem>
+                      <SelectItem value="ai-marketing">AI Marketing</SelectItem>
+                      <SelectItem value="future-of-ai">Future of AI</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
           </div>
-           <div className="space-y-2">
+          <div className="space-y-2">
             <Label htmlFor="featured-image">Featured Image</Label>
             <div className="flex items-center justify-center w-full">
-                <label htmlFor="featured-image" className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-muted/50 hover:bg-muted/75">
-                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                        <UploadCloud className="w-8 h-8 mb-2 text-muted-foreground" />
-                        <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
-                        <p className="text-xs text-muted-foreground">SVG, PNG, JPG or GIF (MAX. 800x400px)</p>
-                    </div>
-                    <Input id="featured-image" type="file" className="hidden" {...register("featuredImage")} disabled={isLoading || isAiGenerating} />
-                </label>
-            </div> 
-           </div>
+              <label
+                htmlFor="featured-image"
+                className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-muted/50 hover:bg-muted/75"
+              >
+                <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                  <UploadCloud className="w-8 h-8 mb-2 text-muted-foreground" />
+                  <p className="mb-2 text-sm text-muted-foreground">
+                    <span className="font-semibold">Click to upload</span> or
+                    drag and drop
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    SVG, PNG, JPG or GIF (MAX. 800x400px)
+                  </p>
+                </div>
+                <Input
+                  id="featured-image"
+                  type="file"
+                  className="hidden"
+                  {...register("featuredImage")}
+                  disabled={isLoading || isAiGenerating}
+                />
+              </label>
+            </div>
+          </div>
         </CardContent>
         <CardFooter>
-          <Button type="submit" disabled={isLoading || isAiGenerating} size="lg">
+          <Button
+            type="submit"
+            disabled={isLoading || isAiGenerating}
+            size="lg"
+          >
             {isLoading ? "Publishing..." : "Publish Post"}
           </Button>
         </CardFooter>
