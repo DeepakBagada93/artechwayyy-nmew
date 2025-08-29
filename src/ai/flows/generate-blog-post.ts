@@ -33,7 +33,7 @@ const prompt = ai.definePrompt({
   output: {schema: GenerateBlogPostOutputSchema},
   prompt: `You are an expert SEO copywriter and content strategist. Your task is to write a high-quality, engaging, and SEO-optimized blog post based on the provided title.
 
-The blog post should be well-structured, easy to read, and provide real value to the reader. Use markdown for formatting (e.g., headings, lists, bold text).
+The blog post should be well-structured, easy to read, and provide real value to the reader. Use markdown for formatting (e.g., headings, lists, bold text). Do not use any HTML tags.
 
 Also, provide a comma-separated list of relevant tags for the blog post to improve its searchability.
 

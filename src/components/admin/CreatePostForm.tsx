@@ -125,13 +125,17 @@ export function CreatePostForm() {
         <CardContent className="space-y-4 flex-grow">
           <div className="space-y-2">
             <Label htmlFor="title">Title</Label>
-            <div className="flex gap-2">
             <Input
               id="title"
               placeholder="Your Post Title"
               {...register("title", { required: "Title is required." })}
               disabled={isLoading || isAiGenerating}
             />
+            {errors.title && (
+              <p className="text-sm text-destructive">{errors.title.message}</p>
+            )}
+          </div>
+          <div className="flex justify-end">
              <Button 
                 type="button" 
                 variant="outline" 
@@ -142,10 +146,6 @@ export function CreatePostForm() {
                 {isAiGenerating ? "Generating..." : "Generate with AI"}
               </Button>
             </div>
-            {errors.title && (
-              <p className="text-sm text-destructive">{errors.title.message}</p>
-            )}
-          </div>
 
           <div className="space-y-2">
             <Label htmlFor="content">Content</Label>
