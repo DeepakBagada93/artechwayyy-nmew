@@ -21,9 +21,13 @@ export default function AdminPage() {
         </div>
       </header>
       <main className="container py-8">
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-8">
-          <ContentCurator />
-          <HeadlineGenerator />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2">
+            <ContentCurator />
+          </div>
+          <div>
+            <HeadlineGenerator />
+          </div>
         </div>
       </main>
     </div>
