@@ -1,4 +1,3 @@
-import { ContentCurator } from "@/components/admin/ContentCurator";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -23,7 +22,10 @@ export default function AdminPage() {
       <div className="flex">
         <AdminSidebar />
         <main className="flex-1 p-8">
-          <ContentCurator />
+          <div className="text-center">
+            <h2 className="text-2xl font-bold font-headline">Welcome to your Dashboard</h2>
+            <p className="text-muted-foreground mt-2">Select an option from the sidebar to get started.</p>
+          </div>
         </main>
       </div>
     </div>

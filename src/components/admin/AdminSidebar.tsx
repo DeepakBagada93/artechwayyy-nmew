@@ -24,7 +24,7 @@ export function AdminSidebar() {
             className="w-full justify-start"
             asChild
           >
-            <Link href="#">
+            <Link href={item.href}>
               <item.icon className="mr-2 h-4 w-4" />
               {item.label}
             </Link>
